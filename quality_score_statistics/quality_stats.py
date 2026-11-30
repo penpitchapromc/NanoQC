@@ -1,36 +1,22 @@
-"""quality_stats.py - Module 2: Quality score statistics.
-
-Nanopore FASTQ quality scores are ASCII characters that encode Phred scores
-(Phred+33): phred_scores() turns each character into a number with ord(char) - 33.
-
-Calculates
-    - mean quality score per read
-    - median quality score per read
-    - mean quality score per barcode
-    - percentage of reads with Q >= 10, 15, 20
-
-Usage (from the repository folder):
-    from barcode_qc import read_fastq
-    from quality_score_statistics.quality_stats import collect_qualities, quality_stats
-
-    data = collect_qualities(read_fastq("data/sample.fastq"))
-    stats = quality_stats(data)
-"""
-
 import math
 
+def read_length(records):
+    for record in records:
+        lengths = len(record["seq"])
+        print(f"Name: {record['name']}, Read length: {lengths}")
+    yield record["name"], lengths
 
-# ---------- small helpers ----------
+lengths = list(read_length(read_fastq("ont.reads.bc01.fastq.gz")))
+lengths
+
 
 def mean(values):
-    """Average of a list of numbers (0 for an empty list)."""
     if len(values) == 0:
         return 0
     return sum(values) / len(values)
 
 
 def median(values):
-    """Middle value of a list of numbers (0 for an empty list)."""
     if len(values) == 0:
         return 0
     values = sorted(values)
@@ -42,7 +28,6 @@ def median(values):
 
 
 def percent(part, whole):
-    """part as a percentage of whole (0 if whole is 0)."""
     if whole == 0:
         return 0
     return 100 * part / whole
@@ -51,13 +36,6 @@ Q_THRESHOLDS = [10, 15, 20]
 
 
 def mean_quality(quals):
-    """Mean Phred quality of ONE read.
-
-    Phred scores are logarithmic, so we cannot average them directly.
-    1. turn each score into an error probability: 10 ** (-Q / 10)
-    2. average the error probabilities
-    3. turn the average back into a Phred score: -10 * log10(average)
-    """
     if len(quals) == 0:
         return 0.0
     total_error = 0.0
@@ -68,12 +46,10 @@ def mean_quality(quals):
 
 
 def median_quality(quals):
-    """Median Phred quality of ONE read."""
     return median(quals)
 
 
 def summarize_quality(read_means, read_medians, thresholds=Q_THRESHOLDS):
-    """Quality statistics for one group of reads (one barcode or all)."""
     result = {
         "mean_q": mean(read_means),
         "median_q": median(read_means),
@@ -89,10 +65,6 @@ def summarize_quality(read_means, read_medians, thresholds=Q_THRESHOLDS):
 
 
 def phred_scores(quality_string):
-    """Turn a FASTQ quality line into numbers (Phred+33).
-
-    '+' -> 43 - 33 = Q10,  '5' -> 53 - 33 = Q20,  '?' -> 63 - 33 = Q30
-    """
     scores = []
     for char in quality_string:
         scores.append(ord(char) - 33)
@@ -100,12 +72,6 @@ def phred_scores(quality_string):
 
 
 def collect_qualities(records):
-    """Mean Q and median Q of every read, grouped by barcode.
-
-    records: FASTQ records as dictionaries with "barcode" and "qual",
-             e.g. from barcode_qc.read_fastq() (the same records Module 3 uses)
-    Returns {barcode: {"quals": [...], "median_quals": [...]}}
-    """
     data = {}
     for record in records:
         barcode = record["barcode"]
@@ -118,10 +84,6 @@ def collect_qualities(records):
 
 
 def quality_stats(data, thresholds=Q_THRESHOLDS):
-    """Module 2: quality statistics per barcode, plus "all".
-
-    data = {barcode: {"quals": [...], "median_quals": [...]}}  (from collect_qualities)
-    """
     stats = {}
     all_means = []
     all_medians = []
