@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 
 from read_fastq.read_fastq import read_fastq
+from quality_score_statistics.quality_stats import mean_quality
 
 """Filter sequencing reads using user-defined thresholds.
 
@@ -63,9 +64,21 @@ def filter_max_qscore(records, max_qscore):
         if mean_qscore <= max_qscore:
              yield record
 
-def filter_reads(records, min_length, max_length, min_qscore, max_qscore):
-    """Yield FASTQ records that pass all length and average Q-score thresholds."""
-    
+def filter_reads(
+    records,
+    min_length=1000,
+    max_length=None,
+    min_qscore=10,
+    max_qscore=None
+):
+    """Return FASTQ records that pass all filtering thresholds.
+
+    Default thresholds:
+    - Minimum read length: 1000 bp
+    - Maximum read length: None (no maximum)
+    - Minimum average Q-score: 10
+    - Maximum average Q-score: None (no maximum)
+    """
 
     for record in records:
         read_length = len(record["seq"])
@@ -73,7 +86,8 @@ def filter_reads(records, min_length, max_length, min_qscore, max_qscore):
             continue
         if max_length is not None and read_length > max_length:
             continue
-        mean_qscore = average_qscore(record["qual"])
+            
+        mean_qscore = mean_quality(record["qual"])
 
         if mean_qscore < min_qscore:
             continue
