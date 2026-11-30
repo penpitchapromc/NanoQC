@@ -1,14 +1,11 @@
 import math
+from read_fastq.read_fastq import read_fastq
 
 def read_length(records):
     for record in records:
         lengths = len(record["seq"])
         print(f"Name: {record['name']}, Read length: {lengths}")
     yield record["name"], lengths
-
-lengths = list(read_length(read_fastq("ont.reads.bc01.fastq.gz")))
-lengths
-
 
 def mean(values):
     if len(values) == 0:
@@ -34,6 +31,11 @@ def percent(part, whole):
 
 Q_THRESHOLDS = [10, 15, 20]
 
+def phred_scores(quality_string):
+    scores = []
+    for char in quality_string:
+        scores.append(ord(char) - 33)
+    return scores
 
 def mean_quality(quals):
     if len(quals) == 0:
@@ -62,14 +64,6 @@ def summarize_quality(read_means, read_medians, thresholds=Q_THRESHOLDS):
                 count = count + 1
         result[f"pct_q{t}"] = percent(count, len(read_means))
     return result
-
-
-def phred_scores(quality_string):
-    scores = []
-    for char in quality_string:
-        scores.append(ord(char) - 33)
-    return scores
-
 
 def collect_qualities(records):
     data = {}
