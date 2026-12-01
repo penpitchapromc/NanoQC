@@ -10,6 +10,7 @@ import csv
 import statistics
 from collections import defaultdict
 from pathlib import Path
+import math
 
 from read_fastq.read_fastq import read_fastq
 
@@ -22,6 +23,18 @@ def _read_quality_scores(quality):
     if any(score < 0 for score in scores):
         raise ValueError("Quality string contains a character below Phred+33 range")
     return scores
+
+
+def _per_base_error_probability(quality):
+    """Return the sum of per-base error probabilities for a FASTQ read."""
+    if not quality:
+        raise ValueError("Quality string cannot be empty")
+
+    scores = [ord(character) - 33 for character in quality]
+    if any(score < 0 for score in scores):
+        raise ValueError("Quality string contains a character below Phred+33 range")
+
+    return sum(10 ** (-q / 10) for q in scores)
 
 
 def _nx_read_length(lengths, fraction):
@@ -54,7 +67,7 @@ def calculate_barcode_stats(fastq_files):
             "read_lengths": [],
             "read_quality_means": [],
             "total_bases": 0,
-            "quality_sum": 0,
+            "quality_error_sum": 0.0,
             "q10_bases": 0,
             "q15_bases": 0,
             "q20_bases": 0,
@@ -71,20 +84,21 @@ def calculate_barcode_stats(fastq_files):
             barcode = record["barcode"]
             read_length = len(record["seq"])
             q_scores = _read_quality_scores(record["qual"])
+            #print(f"q_scores: {q_scores}")
 
             stats = barcode_stats[barcode]
             stats["read_lengths"].append(read_length)
             stats["total_bases"] += read_length
-            stats["quality_sum"] += sum(q_scores)
-            stats["q10_bases"] += sum(score >= 10 for score in q_scores)
-            stats["q15_bases"] += sum(score >= 15 for score in q_scores)
-            stats["q20_bases"] += sum(score >= 20 for score in q_scores)
+            stats["quality_error_sum"] += _per_base_error_probability(record["qual"])
+            stats["q10_bases"] += sum(score > 10 for score in q_scores)
+            stats["q15_bases"] += sum(score > 15 for score in q_scores)
+            stats["q20_bases"] += sum(score > 20 for score in q_scores)
 
             mean_read_quality = statistics.mean(q_scores) if q_scores else 0.0
             stats["read_quality_means"].append(mean_read_quality)
-            stats["reads_q10"] += mean_read_quality >= 10
-            stats["reads_q15"] += mean_read_quality >= 15
-            stats["reads_q20"] += mean_read_quality >= 20
+            stats["reads_q10"] += mean_read_quality > 10
+            stats["reads_q15"] += mean_read_quality > 15
+            stats["reads_q20"] += mean_read_quality > 20
 
     results = []
     for barcode, stats in sorted(barcode_stats.items()):
@@ -93,6 +107,7 @@ def calculate_barcode_stats(fastq_files):
         read_count = len(read_lengths)
         total_bases = stats["total_bases"]
         quality_bases = total_bases
+        
 
         results.append(
             {
@@ -106,11 +121,14 @@ def calculate_barcode_stats(fastq_files):
                 "max_read_length": max(read_lengths),
                 "N50_read_length": _nx_read_length(read_lengths, 0.50),
                 "N90_read_length": _nx_read_length(read_lengths, 0.90),
-                "mean_base_quality": (
-                    stats["quality_sum"] / quality_bases if quality_bases else 0.0
-                ),
-                "mean_read_quality": statistics.mean(read_quality_means),
+                # "mean_base_quality": (
+                    # stats["quality_sum"] / quality_bases if quality_bases else 0.0
+                # ),
+                "mean_base_quality": (-10 * math.log10(stats["quality_error_sum"] / quality_bases)
+                    if quality_bases and stats["quality_error_sum"] > 0 else 0.0),
+                # "mean_read_quality": statistics.mean(read_quality_means),
                 "median_read_quality": statistics.median(read_quality_means),
+                
                 "Q10_base_pct": (
                     stats["q10_bases"] / quality_bases * 100
                     if quality_bases
