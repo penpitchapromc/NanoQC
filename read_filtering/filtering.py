@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 from read_fastq.read_fastq import read_fastq
-from quality_score_statistics.quality_stats import mean_quality
+from quality_score_statistics.quality_stats import mean_quality, phred_scores
 
 """Filter sequencing reads using user-defined thresholds.
 
@@ -32,15 +32,8 @@ def filter_max_length(records, max_length):
             yield record
 
 
-
 def average_qscore(qual):
-    """Calculate the average Phred+33 quality score of a read."""
-
-    for letter in qual:
-        scores = [ord(letter) - 33]
-    if not scores:
-        return 0.0
-    return sum(scores) / len(scores)
+    return mean_quality(phred_scores(qual))
 
 
 
@@ -87,7 +80,7 @@ def filter_reads(
         if max_length is not None and read_length > max_length:
             continue
             
-        mean_qscore = mean_quality(record["qual"])
+        mean_qscore = mean_quality(phred_scores(record["qual"]))
 
         if mean_qscore < min_qscore:
             continue
@@ -132,9 +125,9 @@ def parse_args():
     )
     parser.add_argument("input_fastq", help="Input FASTQ or FASTQ.GZ file path")
     parser.add_argument("-o", "--output", required=True, help="Output FASTQ or FASTQ.GZ path")
-    parser.add_argument("--min-length", type=int, default=0, help="Minimum read length")
+    parser.add_argument("--min-length", type=int, default=1000, help="Minimum read length")
     parser.add_argument("--max-length", type=int, default=None, help="Maximum read length")
-    parser.add_argument("--min-qscore", type=float, default=0.0, help="Minimum average Q-score")
+    parser.add_argument("--min-qscore", type=float, default=10.0, help="Minimum average Q-score")
     parser.add_argument("--max-qscore", type=float, default=None, help="Maximum average Q-score")
     return parser.parse_args()
 
