@@ -90,6 +90,60 @@ def length_stats(lengths_by_barcode, min_length):
         f"pct_reads_at_least_{min_length}bp": percentage_above_length(all_lengths, min_length),
     }
     return stats
+    
+def write_length_distribution_txt(
+    lengths_by_barcode,
+    bin_size,
+    output_path
+):
+    """Write read length distributions per barcode as a scaled text histogram."""
+
+    with open(output_path, "w", encoding="utf-8") as handle:
+        handle.write("NanoQC Read Length Distribution\n")
+        handle.write("=" * 70 + "\n\n")
+
+        for barcode in sorted(lengths_by_barcode):
+            distribution = read_length_distribution(
+                lengths_by_barcode[barcode],
+                bin_size
+            )
+
+            handle.write(f"Barcode: {barcode}\n\n")
+
+            if not distribution:
+                handle.write("No reads\n\n")
+                continue
+
+            handle.write(
+                f"{'Read length (bp)':<18} "
+                f"{'Distribution':<40} "
+                f"{'Read count':>10}\n"
+            )
+            handle.write("-" * 70 + "\n")
+
+            max_count = max(distribution.values())
+
+            for bin_start in sorted(distribution):
+                bin_end = bin_start + bin_size - 1
+                read_count = distribution[bin_start]
+
+                # Scale the largest bar to 40 characters.
+                bar_length = int((read_count / max_count) * 40)
+
+                # Make sure bins containing reads remain visible.
+                if read_count > 0 and bar_length == 0:
+                    bar_length = 1
+
+                bar = "█" * bar_length
+                length_range = f"{bin_start}-{bin_end}"
+
+                handle.write(
+                    f"{length_range:<18} "
+                    f"{bar:<40} "
+                    f"{read_count:>10}\n"
+                )
+
+            handle.write("\n")
 
 
 # ---------- commands ----------
@@ -138,6 +192,11 @@ def run_stats(args):
                                    "read_count": bins[bin_start]})
     write_csv(histogram_rows, outdir / "length_distribution.csv")
 
+    write_length_distribution_txt(
+    lengths_by_barcode,
+    args.bin_size,
+    outdir / "read_length_distribution.txt"
+)
     print(f"\nCSV files written to {outdir}/")
 
 
