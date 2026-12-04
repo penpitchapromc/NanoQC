@@ -15,6 +15,7 @@ Commands (run from the repository folder):
 
 import argparse
 from pathlib import Path
+import matplotlib.pyplot as plt
 
 from barcode_statistics.barcode_statistics import (calculate_barcode_stats,
                                                    discover_fastq_files, write_csv)
@@ -145,6 +146,95 @@ def write_length_distribution_txt(
 
             handle.write("\n")
 
+def plot_length_distribution(
+    lengths_by_barcode,
+    bin_size,
+    output_path,
+    plot_max_length=20000
+):
+    """Plot grouped read length distributions and save as a PNG."""
+
+    barcodes = sorted(lengths_by_barcode)
+
+    distributions = {}
+
+    for barcode in barcodes:
+        distributions[barcode] = read_length_distribution(
+            lengths_by_barcode[barcode],
+            bin_size
+        )
+
+    regular_bins = list(
+        range(0, plot_max_length, bin_size)
+    )
+
+    bin_labels = []
+
+    for bin_start in regular_bins:
+        bin_end = bin_start + bin_size - 1
+        bin_labels.append(f"{bin_start}-{bin_end}")
+
+    # Final bin contains every read >= plot_max_length
+    bin_labels.append(f">={plot_max_length}")
+
+    positions = list(range(len(bin_labels)))
+    bar_width = 0.8 / len(barcodes)
+
+    plt.figure(figsize=(14, 7))
+
+    for i, barcode in enumerate(barcodes):
+        read_counts = []
+
+        # Normal bins
+        for bin_start in regular_bins:
+            read_counts.append(
+                distributions[barcode].get(bin_start, 0)
+            )
+
+        # Combine bins
+        long_read_count = 0
+
+        for bin_start, count in distributions[barcode].items():
+            if bin_start >= plot_max_length:
+                long_read_count += count
+
+        read_counts.append(long_read_count)
+
+        shifted_positions = []
+
+        for position in positions:
+            shift = (
+                i - (len(barcodes) - 1) / 2
+            ) * bar_width
+
+            shifted_positions.append(
+                position + shift
+            )
+
+        plt.bar(
+            shifted_positions,
+            read_counts,
+            width=bar_width,
+            label=barcode
+        )
+
+    plt.xlabel("Read length (bp)")
+    plt.ylabel("Read count")
+    plt.title("NanoQC Read Length Distribution")
+
+    plt.xticks(
+        positions,
+        bin_labels,
+        rotation=45,
+        ha="right"
+    )
+
+    plt.legend()
+    plt.tight_layout()
+
+    plt.savefig(output_path, dpi=300)
+    plt.close()
+
 
 # ---------- commands ----------
 
@@ -192,12 +282,13 @@ def run_stats(args):
                                    "read_count": bins[bin_start]})
     write_csv(histogram_rows, outdir / "length_distribution.csv")
 
-    write_length_distribution_txt(
+    plot_length_distribution(
     lengths_by_barcode,
     args.bin_size,
-    outdir / "read_length_distribution.txt"
-)
-    print(f"\nCSV files written to {outdir}/")
+    outdir / "read_length_distribution.png"
+    )
+
+    print(f"\nOutput files written to {outdir}/")
 
 
 def run_filter(args):
