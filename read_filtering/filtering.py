@@ -1,7 +1,6 @@
 import argparse
 import gzip
 from pathlib import Path
-import re
 
 from read_fastq.read_fastq import read_fastq
 from quality_score_statistics.quality_stats import mean_quality, phred_scores
@@ -80,7 +79,7 @@ def filter_reads(
         if max_length is not None and read_length > max_length:
             continue
             
-        mean_qscore = mean_quality(phred_scores(record["qual"]))
+        mean_qscore = average_qscore(record["qual"])
 
         if mean_qscore < min_qscore:
             continue
