@@ -13,6 +13,7 @@ from pathlib import Path
 import math
 
 from read_fastq.read_fastq import read_fastq
+from read_length_distribution.read_length import n50_read_length, n90_read_length
 
 FASTQ_SUFFIXES = (".fastq", ".fastq.gz", ".fq", ".fq.gz")
 
@@ -30,10 +31,8 @@ def _per_base_error_probability(quality):
     if not quality:
         raise ValueError("Quality string cannot be empty")
 
-    scores = [ord(character) - 33 for character in quality]
-    if any(score < 0 for score in scores):
-        raise ValueError("Quality string contains a character below Phred+33 range")
-
+    # scores = [ord(character) - 33 for character in quality]
+    scores = _read_quality_scores(quality)
     return sum(10 ** (-q / 10) for q in scores)
 
 
@@ -71,9 +70,11 @@ def calculate_barcode_stats(fastq_files):
             "q10_bases": 0,
             "q15_bases": 0,
             "q20_bases": 0,
-            "reads_q10": 0,
-            "reads_q15": 0,
-            "reads_q20": 0,
+            # "reads_q10": 0,
+            # "reads_q15": 0,
+            # "reads_q20": 0,
+            "gc_bases": 0,
+            "sum_n": 0,
         }
     )
 
@@ -96,9 +97,12 @@ def calculate_barcode_stats(fastq_files):
 
             mean_read_quality = statistics.mean(q_scores) if q_scores else 0.0
             stats["read_quality_means"].append(mean_read_quality)
-            stats["reads_q10"] += mean_read_quality > 10
-            stats["reads_q15"] += mean_read_quality > 15
-            stats["reads_q20"] += mean_read_quality > 20
+            # stats["reads_q10"] += mean_read_quality > 10
+            # stats["reads_q15"] += mean_read_quality > 15
+            # stats["reads_q20"] += mean_read_quality > 20
+
+            stats["gc_bases"] += sum(base in "GCgc" for base in record["seq"])
+            stats["sum_n"] += sum(base in "Nn" for base in record["seq"])
 
     results = []
     for barcode, stats in sorted(barcode_stats.items()):
@@ -119,8 +123,8 @@ def calculate_barcode_stats(fastq_files):
                 "median_read_length": statistics.median(read_lengths),
                 "min_read_length": min(read_lengths),
                 "max_read_length": max(read_lengths),
-                "N50_read_length": _nx_read_length(read_lengths, 0.50),
-                "N90_read_length": _nx_read_length(read_lengths, 0.90),
+                "N50_read_length": n50_read_length(read_lengths),
+                "N90_read_length": n90_read_length(read_lengths),
                 # "mean_base_quality": (
                     # stats["quality_sum"] / quality_bases if quality_bases else 0.0
                 # ),
@@ -144,9 +148,11 @@ def calculate_barcode_stats(fastq_files):
                     if quality_bases
                     else 0.0
                 ),
-                "reads_Q10_pct": stats["reads_q10"] / read_count * 100,
-                "reads_Q15_pct": stats["reads_q15"] / read_count * 100,
-                "reads_Q20_pct": stats["reads_q20"] / read_count * 100,
+                # "reads_Q10_pct": stats["reads_q10"] / read_count * 100,
+                # "reads_Q15_pct": stats["reads_q15"] / read_count * 100,
+                # "reads_Q20_pct": stats["reads_q20"] / read_count * 100,
+                "GC_pct": stats["gc_bases"] / total_bases * 100 if total_bases else 0.0,
+                "sum_n": stats["sum_n"]
             }
         )
 
