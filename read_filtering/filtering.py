@@ -1,8 +1,5 @@
-import argparse
 import gzip
 from pathlib import Path
-
-from read_fastq.read_fastq import read_fastq
 from quality_score_statistics.quality_stats import mean_quality, phred_scores
 
 """Filter sequencing reads using user-defined thresholds.
@@ -12,22 +9,24 @@ This module filters FASTQ records based on read length and quality.
 
 def filter_min_length(records, min_length):
     """Yield FASTQ records with read length at or above the minimum threshold."""
-    
-    for record in records:
-        read_length = len(record["seq"])
+    if min_length is None:
+        yield from records
+        return
 
-        if read_length >= min_length:
+    for record in records:
+        if len(record["seq"]) >= min_length:
             yield record
 
 
 
 def filter_max_length(records, max_length):
     """Yield FASTQ records with read length at or below the maximum threshold."""
+    if max_length is None:
+            yield from records
+            return
 
     for record in records:
-        read_length = len(record["seq"])
-
-        if read_length <= max_length:
+        if len(record["seq"]) <= max_length:
             yield record
 
 
@@ -38,11 +37,12 @@ def average_qscore(qual):
 
 def filter_min_qscore(records, min_qscore):
     """Yield FASTQ records with average Q-score at or above the minimum threshold."""
+    if min_qscore is None:
+            yield from records
+            return
 
     for record in records:
-        mean_qscore = average_qscore(record["qual"])
-
-        if mean_qscore >= min_qscore:
+        if average_qscore(record["qual"]) >= min_qscore:
             yield record
 
 
@@ -74,18 +74,17 @@ def filter_reads(
 
     for record in records:
         read_length = len(record["seq"])
-        if read_length < min_length:
+        if min_length is not None and read_length < min_length:
             continue
         if max_length is not None and read_length > max_length:
             continue
-            
-        mean_qscore = average_qscore(record["qual"])
 
-        if mean_qscore < min_qscore:
+        mean_qscore = average_qscore(record["qual"])
+        if min_qscore is not None and mean_qscore < min_qscore:
             continue
         if max_qscore is not None and mean_qscore > max_qscore:
             continue
-        
+
         yield record
 
 
@@ -118,32 +117,3 @@ def write_fastq(records, output_path, compress=None):
 
     return count
 
-def parse_args():
-    parser = argparse.ArgumentParser(
-        description="Filter FASTQ / FASTQ.GZ reads by length and average Q-score."
-    )
-    parser.add_argument("input_fastq", help="Input FASTQ or FASTQ.GZ file path")
-    parser.add_argument("-o", "--output", required=True, help="Output FASTQ or FASTQ.GZ path")
-    parser.add_argument("--min-length", type=int, default=1000, help="Minimum read length")
-    parser.add_argument("--max-length", type=int, default=None, help="Maximum read length")
-    parser.add_argument("--min-qscore", type=float, default=10.0, help="Minimum average Q-score")
-    parser.add_argument("--max-qscore", type=float, default=None, help="Maximum average Q-score")
-    return parser.parse_args()
-
-
-def main():
-    args = parse_args()
-    records = read_fastq(args.input_fastq)
-    filtered = filter_reads(
-        records,
-        min_length=args.min_length,
-        max_length=args.max_length,
-        min_qscore=args.min_qscore,
-        max_qscore=args.max_qscore,
-    )
-    saved = write_fastq(filtered, args.output)
-    print(f"Saved {saved} reads to {args.output}")
-
-
-if __name__ == "__main__":
-    main()
