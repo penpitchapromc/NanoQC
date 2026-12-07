@@ -1,11 +1,7 @@
 import math
-from read_fastq.read_fastq import read_fastq
+from collections import defaultdict
 
-def read_length(records):
-    for record in records:
-        lengths = len(record["seq"])
-        print(f"Name: {record['name']}, Read length: {lengths}")
-    yield record["name"], lengths
+Q_THRESHOLDS = [10, 15, 20]
 
 def mean(values):
     if len(values) == 0:
@@ -29,26 +25,36 @@ def percent(part, whole):
         return 0
     return 100 * part / whole
 
-Q_THRESHOLDS = [10, 15, 20]
+
 
 def phred_scores(quality_string):
     scores = []
     for char in quality_string:
         scores.append(ord(char) - 33)
+    if any(score < 0 for score in scores):
+        raise ValueError("Quality string contains a character below Phred+33 range")
     return scores
-
-def mean_quality(quals):
-    if len(quals) == 0:
-        return 0.0
-    total_error = 0.0
-    for q in quals:
-        total_error = total_error + 10 ** (-q / 10)
-    mean_error = total_error / len(quals)
-    return -10 * math.log10(mean_error)
 
 
 def median_quality(quals):
     return median(quals)
+
+def error_sum(quals):
+    total_error = 0.0
+    for q in quals:
+        total_error += 10 ** (-q / 10)
+    return total_error
+
+
+def quality_from_error_sum(total_error, base_count):
+    if base_count <= 0 or total_error <= 0:
+        return 0.0
+    return -10 * math.log10(total_error / base_count)
+
+def mean_quality(quals):
+    if len(quals) == 0:
+        return 0.0
+    return quality_from_error_sum(error_sum(quals), len(quals))
 
 
 def summarize_quality(read_means, read_medians, thresholds=Q_THRESHOLDS):
@@ -89,3 +95,5 @@ def quality_stats(data, thresholds=Q_THRESHOLDS):
         all_medians.extend(medians)
     stats["all"] = summarize_quality(all_means, all_medians, thresholds)
     return stats
+
+
