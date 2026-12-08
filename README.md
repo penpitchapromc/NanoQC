@@ -48,7 +48,7 @@ cd NanoQC
 ### Calculate Statistics
 
 ```bash
-python main.py stats input.fastq.gz -o results/barcode_statistics.csv --outdir results
+python NanoQC stats input.fastq.gz -o results/barcode_statistics.csv --outdir results
 ```
 
 **Note:** Create the `results` directory first if it does not exist.
@@ -67,7 +67,7 @@ Statistics output:
 ### Filter Reads
 
 ```bash
-python main.py filter input.fastq.gz --min-length 1000 --min-qscore 10 -o results/filtered.fastq.gz
+python NanoQC filter input.fastq.gz --min-length 1000 --min-qscore 10 -o results/filtered.fastq.gz
 ```
 
 Default filtering thresholds:
@@ -82,7 +82,7 @@ Users can adjust these thresholds based on their sequencing statistics.
 ### Compare Before and After Filtering
 
 ```bash
-python main.py compare input.fastq.gz --min-length 1000 --min-qscore 10
+python NanoQC compare input.fastq.gz --min-length 1000 --min-qscore 10
 ```
 
 This command generates:
