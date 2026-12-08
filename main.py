@@ -5,7 +5,7 @@ import argparse
 from pathlib import Path
 from matplotlib import pyplot as plt
 
-from barcode_statistics.barcode_statistics import (
+from sequencing_statistics.sequencing_statistics import (
     DEFAULT_LENGTH_CUTOFFS,
     calculate_barcode_stats,
     discover_fastq_files,
@@ -14,7 +14,7 @@ from barcode_statistics.barcode_statistics import (
 )
 
 from read_length_distribution.read_length import  read_length_distribution
-from read_fastq.read_fastq import read_fastq
+from File_handling.File_handling import read_fastq
 from read_filtering.filtering import filter_reads, write_fastq
 
 DEFAULT_BIN_SIZE = 500
