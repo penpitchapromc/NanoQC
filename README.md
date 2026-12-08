@@ -32,7 +32,13 @@ NanoQC includes five main components:
 ## Requirements
 
 - Python 3
-- Matplotlib (if PNG visualization is included in the final version)
+- Matplotlib
+
+Install Matplotlib:
+
+```bash
+python -m pip install matplotlib
+```
 
 ## Installation
 
