@@ -23,8 +23,7 @@ NanoQC includes five main components:
 4. **Read length statistics**
    - Read length distribution
    - N50 and N90
-   - Percentage of reads above a specified length
-   - Read length distribution visualization
+   - Percentage of reads above specified lengths
 
 5. **Read filtering**
    - Filter by read length and average Q-score
@@ -33,33 +32,64 @@ NanoQC includes five main components:
 ## Requirements
 
 - Python 3
-- Matplotlib
+- Matplotlib (if PNG visualization is included in the final version)
+
+## Installation
+
+Clone the repository:
 
 ```bash
-pip install matplotlib
+git clone https://github.com/penpitchapromc/pythonproject.git
+cd pythonproject
 ```
 
 ## Usage
 
-Calculate statistics:
+### Calculate Statistics
 
 ```bash
-python3 NanoQC stats input.fastq -o results
+python main.py stats input.fastq.gz -o results/barcode_statistics.csv --outdir results
 ```
 
-Filter reads:
+**Note:** Create the `results` directory first if it does not exist.
+
+Optional arguments:
+
+- `--include-all`: Include overall statistics across all barcodes
+- `--bin-size`: Set read-length histogram bin size (default: 500 bp)
+- `--length-cutoffs`: Set length thresholds for retention statistics (default: 500, 1000, and 5000 bp)
+
+Statistics output:
+
+- `barcode_statistics.csv` — sequencing and quality statistics
+- `length_distribution.csv` — read-length distribution by barcode
+
+### Filter Reads
 
 ```bash
-python3 NanoQC filter input.fastq -o results/filtered.fastq
+python main.py filter input.fastq.gz --min-length 1000 --min-qscore 10 -o results/filtered.fastq.gz
 ```
 
-Custom filtering thresholds can also be specified:
+Default filtering thresholds:
+
+- Minimum read length: 1000 bp
+- Maximum read length: no limit
+- Minimum average Q-score: 10
+- Maximum average Q-score: no limit
+
+Users can adjust these thresholds based on their sequencing statistics.
+
+### Compare Before and After Filtering
 
 ```bash
-python3 NanoQC filter input.fastq --min-length 2000 --min-q 15 -o results/filtered.fastq
+python main.py compare input.fastq.gz --min-length 1000 --min-qscore 10
 ```
 
-Default filtering thresholds are a minimum read length of **1000 bp** and a minimum average Q-score of **10**.
+This command generates:
+
+- `barcode_statistics_before.csv`
+- `barcode_statistics_after.csv`
+- `filtered_reads.fastq`
 
 ## Authors
 
