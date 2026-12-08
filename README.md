@@ -39,8 +39,8 @@ NanoQC includes five main components:
 Clone the repository:
 
 ```bash
-git clone https://github.com/penpitchapromc/pythonproject.git
-cd pythonproject
+git clone https://github.com/penpitchapromc/NanoQC.git
+cd NanoQC
 ```
 
 ## Usage
