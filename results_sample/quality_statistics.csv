@@ -1,0 +1,4 @@
+barcode,mean_q,median_q,mean_of_read_medians,pct_q10,pct_q15,pct_q20
+barcode01,13.79,13.99,23.21,94.5,30.8,0.8
+barcode02,8.99,8.78,11.72,7.5,0.4,0.0
+all,11.39,10.13,17.46,51.0,15.6,0.4

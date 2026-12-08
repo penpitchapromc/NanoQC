@@ -1,0 +1,4 @@
+barcode,N50_read_length,N90_read_length,pct_reads_at_least_1000bp
+barcode01,7379,1938,68.6
+barcode02,7506,2131,74.4
+all,7421,2052,71.5
