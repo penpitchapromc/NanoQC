@@ -11,7 +11,7 @@ from collections import defaultdict
 from pathlib import Path
 import math
 
-from File.handling.File_handling import read_fastq
+from File_handling.File_handling import read_fastq
 from read_length_distribution.read_length import n50_read_length, n90_read_length, percentage_above_length, read_length_distribution
 from quality_score_statistics.quality_stats import error_sum ,quality_from_error_sum,mean, mean_quality,median, median_quality,percent,phred_scores,summarize_quality
 
