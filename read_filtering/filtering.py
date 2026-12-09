@@ -73,6 +73,7 @@ def filter_reads(
     """
 
     for record in records:
+        passes = True
         read_length = len(record["seq"])
         if min_length is not None and read_length < min_length:
             continue
